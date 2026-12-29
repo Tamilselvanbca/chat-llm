@@ -1,0 +1,116 @@
+name: tamil-rag
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: tamil-db
+    restart: unless-stopped
+    environment:
+      EMBEDDING_DIM: ${EMBEDDING_DIM}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    command: >
+      postgres
+      -c shared_buffers=512MB
+      -c work_mem=32MB
+      -c maintenance_work_mem=512MB
+      -c max_parallel_workers_per_gather=4
+      -c effective_cache_size=2GB
+
+  searxng:
+    image: searxng/searxng:latest
+    container_name: tamil-searxng
+    restart: unless-stopped
+    environment:
+      SEARXNG_BASE_URL: http://localhost:8088/
+      SEARXNG_SECRET: tamil_dev_secret_change_me
+    volumes:
+      - ./searxng:/etc/searxng:rw
+    # 8088 on the host, not 8080: the take-ai LLM server owns host port 8080
+    # (OPENAI_BASE_URL in .env points at it). Inside the compose network searxng
+    # still listens on 8080, so SEARXNG_URL=http://searxng:8080 is unchanged;
+    # only the browser-facing URL moves, to http://localhost:8088.
+    ports:
+      - "8088:8080"
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID]
+
+  worker:
+    build:
+      context: ./worker
+    container_name: tamil-worker
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # huggingface_hub defaults to a 10s read timeout, which this connection
+      # loses to on every file of the fastembed model — each one then burns its
+      # five retries and the first ingest never finishes. The download is a
+      # one-off; the cache volume keeps it.
+      HF_HUB_DOWNLOAD_TIMEOUT: "120"
+      # The model weights are served through huggingface's Xet CAS, on a
+      # separate host (cas-server.xethub.hf.co) that this network cannot reach
+      # at all — the transfer stalls there and retries until it gives up, while
+      # huggingface.co itself is fine. This falls back to the plain CDN.
+      HF_HUB_DISABLE_XET: "1"
+    # 8001 on the host, not 8000, so the worker does not collide with anything
+    # else bound to 8000 on the host. Inside the compose network the worker
+    # still listens on 8000, so WORKER_URL=http://worker:8000 is unchanged.
+    ports:
+      - "8001:8000"
+    # The worker calls the LLM too (reranking, query expansion), so it needs the
+    # same host-gateway route the web service has.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./worker:/app
+      - ./data:/data
+      - ./eval:/eval
+      - fastembed_cache:/root/.cache
+    depends_on:
+      db:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  web:
+    build:
+      context: ./web
+    container_name: tamil-web
+    restart: unless-stopped
+    env_file: .env
+    # Lets the agent reach the VS Code extension's workspace server, which runs
+    # on the host. Without this the container's 127.0.0.1 is itself, and every
+    # read_file / run_command call fails.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      WORKER_URL: http://worker:8000
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      NEXT_TELEMETRY_DISABLED: "1"
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "${WEB_PORT:-3002}:3000"
+    volumes:
+      - ./web:/app
+      - web_node_modules:/app/node_modules
+      - web_next:/app/.next
+    depends_on:
+      - worker
+    command: npm run dev
+
+volumes:
+  pgdata:
+  fastembed_cache:
+  web_node_modules:
+  web_next:

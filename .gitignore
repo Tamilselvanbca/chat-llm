@@ -1,0 +1,20 @@
+.env
+.env.local
+node_modules/
+.next/
+__pycache__/
+*.pyc
+.venv/
+data/uploads/
+data/*.db
+.DS_Store
+*.log
+
+# clients
+sdk/typescript/dist/
+cli/dist/
+vscode-extension/dist/
+vscode-extension/*.vsix
+desktop/release/
+desktop/icon.png
+**/package-lock.json

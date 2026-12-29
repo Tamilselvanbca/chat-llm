@@ -1,0 +1,38 @@
+# SearXNG config for Tamil RAG.
+# The only non-default bits that matter: the JSON output format (so the worker
+# can consume results) and the disabled rate limiter (we are the only client).
+use_default_settings: true
+
+general:
+  instance_name: "Tamil Search"
+  donation_url: false
+  contact_url: false
+  enable_metrics: false
+
+server:
+  base_url: "http://localhost:8080/"
+  port: 8080
+  bind_address: "0.0.0.0"
+  secret_key: "tamil_dev_secret_change_me"
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  method: "GET"
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: "en"
+  formats:
+    - html
+    - json
+
+ui:
+  static_use_hash: true
+
+outgoing:
+  request_timeout: 10.0
+  max_request_timeout: 15.0
+  pool_connections: 100
+  pool_maxsize: 20
+  enable_http2: true

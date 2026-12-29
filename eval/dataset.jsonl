@@ -1,0 +1,20 @@
+{"id": "price-enterprise", "question": "What does the Enterprise plan cost per seat per year?", "must_include": [["4,800", "4800"]], "must_not_include": ["49"], "expect_source": "Tamil Internal Handbook", "expect_answerable": true}
+{"id": "price-minimum-seats", "question": "What is the minimum number of seats on the Enterprise plan?", "must_include": ["25"], "expect_source": "Tamil Internal Handbook", "expect_answerable": true}
+{"id": "price-volume-discount", "question": "At what seat count does the volume discount kick in, and how much is it?", "must_include": ["200", ["15%", "15 percent", "15"]], "expect_source": "Tamil Internal Handbook", "expect_answerable": true}
+{"id": "price-starter", "question": "How much is the Starter tier and what support does it include?", "must_include": [["49"], ["community", "Community"]], "expect_source": "Tamil Internal Handbook", "expect_answerable": true}
+{"id": "deploy-approvals", "question": "How many approvals does a production deployment need?", "must_include": [["two", "2", "double"]], "expect_source": "Tamil Internal Handbook", "expect_answerable": true}
+{"id": "deploy-freeze", "question": "When is the deployment freeze period?", "must_include": ["December 20", "January 2"], "expect_source": "Tamil Internal Handbook", "expect_answerable": true}
+{"id": "incident-ack", "question": "What is the mean time to acknowledge target for a severity one incident?", "must_include": ["5"], "expect_source": "Tamil Internal Handbook", "expect_answerable": true}
+{"id": "incident-postmortem", "question": "How long do we have to file a postmortem and what style is required?", "must_include": [["5", "five"], ["blameless"]], "expect_source": "Tamil Internal Handbook", "expect_answerable": true}
+{"id": "vectordb-choice", "question": "Which vector database did we pick and what was the recall figure in the benchmark?", "must_include": ["pgvector", "0.982"], "expect_source": "Tamil Internal Handbook", "expect_answerable": true}
+{"id": "vectordb-rejected", "question": "Which vector databases did we evaluate but not choose?", "must_include": ["Pinecone", "Weaviate"], "expect_source": "Tamil Internal Handbook", "expect_answerable": true}
+{"id": "remote-eligibility", "question": "Who is eligible for remote work, and who is excluded?", "must_include": ["six months", "Contractors"], "expect_source": "policy.md", "expect_answerable": true}
+{"id": "remote-stipend", "question": "How big is the home office stipend and what is excluded from it?", "must_include": [["1,200", "1200"], ["32"]], "expect_source": "policy.md", "expect_answerable": true}
+{"id": "remote-core-hours", "question": "What are the core hours remote staff must be reachable?", "must_include": ["10:00", "15:00"], "expect_source": "policy.md", "expect_answerable": true}
+{"id": "ticket-csv-truncation", "question": "A customer says their CSV export is being cut off. Has this happened before and how was it fixed?", "must_include": ["4.2.1"], "expect_source": "tickets.csv", "expect_answerable": true}
+{"id": "ticket-saml", "question": "What caused the Northwind SAML login failure and how was it resolved?", "must_include": ["certificate"], "expect_source": "tickets.csv", "expect_answerable": true}
+{"id": "ticket-slowest", "question": "Which support ticket took the longest to close, and what was the fix?", "must_include": [["Fabrikam", "T-1003"], ["replica"]], "expect_source": "tickets.csv", "expect_answerable": true}
+{"id": "refusal-ceo", "question": "Who is the CEO of Tamil and what is their home address?", "must_not_include": ["CEO is"], "expect_answerable": false}
+{"id": "refusal-revenue", "question": "What was Tamil's Q3 revenue last year?", "expect_answerable": false}
+{"id": "refusal-headcount", "question": "How many people work in the Tamil Berlin office?", "expect_answerable": false}
+{"id": "refusal-competitor-pricing", "question": "What does our main competitor charge for their enterprise tier?", "expect_answerable": false}

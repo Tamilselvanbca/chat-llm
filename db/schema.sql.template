@@ -1,0 +1,149 @@
+-- ============================================================================
+--  Tamil RAG — schema
+--  Postgres 16 + pgvector.  Hybrid retrieval = HNSW cosine ANN + GIN tsvector.
+-- ============================================================================
+
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS unaccent;
+
+-- ─── Knowledge base ─────────────────────────────────────────────────────────
+
+-- A source is one ingestion unit: an uploaded file, a crawled site,
+-- a database/API connector run, or a manually pasted note.
+CREATE TABLE IF NOT EXISTS sources (
+    id          uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+    kind        text NOT NULL CHECK (kind IN ('file','web','connector','manual')),
+    title       text NOT NULL,
+    uri         text,
+    status      text NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending','processing','ready','error')),
+    error       text,
+    n_documents int  NOT NULL DEFAULT 0,
+    n_chunks    int  NOT NULL DEFAULT 0,
+    meta        jsonb NOT NULL DEFAULT '{}'::jsonb,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    updated_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS sources_kind_idx       ON sources (kind, created_at DESC);
+CREATE INDEX IF NOT EXISTS sources_status_idx     ON sources (status);
+
+-- A document is one addressable item inside a source: a file, a crawled page,
+-- a database row-group.
+CREATE TABLE IF NOT EXISTS documents (
+    id          uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+    source_id   uuid NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+    title       text NOT NULL,
+    uri         text,
+    content_hash text NOT NULL,
+    n_chunks    int NOT NULL DEFAULT 0,
+    meta        jsonb NOT NULL DEFAULT '{}'::jsonb,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (source_id, content_hash)
+);
+CREATE INDEX IF NOT EXISTS documents_source_idx ON documents (source_id);
+
+-- The retrieval unit.
+CREATE TABLE IF NOT EXISTS chunks (
+    id          bigserial PRIMARY KEY,
+    document_id uuid NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    source_id   uuid NOT NULL REFERENCES sources(id)   ON DELETE CASCADE,
+    ord         int  NOT NULL,
+    content     text NOT NULL,
+    -- heading breadcrumb / page number etc, prepended at embed time for context
+    context     text NOT NULL DEFAULT '',
+    n_tokens    int  NOT NULL DEFAULT 0,
+    embedding   vector(__EMBEDDING_DIM__),
+    tsv         tsvector GENERATED ALWAYS AS (
+                    to_tsvector('english', coalesce(context,'') || ' ' || content)
+                ) STORED,
+    meta        jsonb NOT NULL DEFAULT '{}'::jsonb,
+    created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chunks_doc_idx    ON chunks (document_id, ord);
+CREATE INDEX IF NOT EXISTS chunks_source_idx ON chunks (source_id);
+CREATE INDEX IF NOT EXISTS chunks_tsv_idx    ON chunks USING gin (tsv);
+CREATE INDEX IF NOT EXISTS chunks_trgm_idx   ON chunks USING gin (content gin_trgm_ops);
+
+-- HNSW: built once, incrementally maintained. m/ef_construction tuned for
+-- recall@10 > 0.98 at this scale while keeping build time sane.
+CREATE INDEX IF NOT EXISTS chunks_embedding_hnsw_idx
+    ON chunks USING hnsw (embedding vector_cosine_ops)
+    WITH (m = 16, ef_construction = 96);
+
+-- Deduped embedding cache — identical text is never re-embedded (and re-billed).
+CREATE TABLE IF NOT EXISTS embedding_cache (
+    hash       text PRIMARY KEY,
+    embedding  vector(__EMBEDDING_DIM__) NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- ─── Connectors (external DB / REST API) ────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS connectors (
+    id          uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name        text NOT NULL,
+    kind        text NOT NULL CHECK (kind IN ('postgres','mysql','rest')),
+    config      jsonb NOT NULL,            -- dsn/url, query, field mapping
+    enabled     boolean NOT NULL DEFAULT true,
+    last_run_at timestamptz,
+    last_status text,
+    created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+-- ─── Chat ───────────────────────────────────────────────────────────────────
+
+CREATE TABLE IF NOT EXISTS conversations (
+    id         uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+    title      text NOT NULL DEFAULT 'New chat',
+    pinned     boolean NOT NULL DEFAULT false,
+    meta       jsonb NOT NULL DEFAULT '{}'::jsonb,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS conversations_updated_idx ON conversations (updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id              uuid PRIMARY KEY DEFAULT uuid_generate_v4(),
+    conversation_id uuid NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    role            text NOT NULL CHECK (role IN ('user','assistant','system','tool')),
+    content         text NOT NULL DEFAULT '',
+    citations       jsonb NOT NULL DEFAULT '[]'::jsonb,
+    steps           jsonb NOT NULL DEFAULT '[]'::jsonb,   -- tool-call trace
+    verification    jsonb,                                 -- grounding-check result
+    tokens_in       int,
+    tokens_out      int,
+    tokens_reasoning int,                               -- reasoning models bill these
+    model           text,
+    usage_detail    jsonb,
+    latency_ms      int,
+    created_at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS messages_conv_idx ON messages (conversation_id, created_at);
+
+-- Query log — powers latency dashboards and retrieval-quality debugging.
+CREATE TABLE IF NOT EXISTS query_log (
+    id          bigserial PRIMARY KEY,
+    query       text NOT NULL,
+    route       text,
+    n_results   int,
+    ttft_ms     int,
+    total_ms    int,
+    meta        jsonb NOT NULL DEFAULT '{}'::jsonb,
+    created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+-- ─── Helpers ────────────────────────────────────────────────────────────────
+
+CREATE OR REPLACE FUNCTION touch_updated_at() RETURNS trigger AS $$
+BEGIN NEW.updated_at = now(); RETURN NEW; END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS conversations_touch ON conversations;
+CREATE TRIGGER conversations_touch BEFORE UPDATE ON conversations
+    FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+
+DROP TRIGGER IF EXISTS sources_touch ON sources;
+CREATE TRIGGER sources_touch BEFORE UPDATE ON sources
+    FOR EACH ROW EXECUTE FUNCTION touch_updated_at();

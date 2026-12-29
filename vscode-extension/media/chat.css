@@ -1,0 +1,627 @@
+/* Everything reads from VS Code's own theme variables, so the panel matches
+   whatever theme the user runs — light, dark or high contrast — with no
+   theme detection logic. */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  color: var(--vscode-foreground);
+  background: transparent;
+}
+
+/* ── empty state ───────────────────────────────────────────────────────── */
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 16px;
+  text-align: center;
+}
+.empty-title { margin: 0; font-weight: 600; }
+.empty-sub {
+  margin: 0 0 8px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+.empty[hidden] { display: none; }
+
+button.primary {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+  font-family: inherit;
+  font-size: inherit;
+}
+button.primary:hover { background: var(--vscode-button-hoverBackground); }
+
+button.link {
+  background: none;
+  border: none;
+  color: var(--vscode-textLink-foreground);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.9em;
+  text-decoration: underline;
+}
+
+/* ── messages ──────────────────────────────────────────────────────────── */
+#messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.msg { line-height: 1.55; word-wrap: break-word; }
+
+.msg.user {
+  align-self: flex-end;
+  max-width: 90%;
+  padding: 6px 10px;
+  border-radius: 8px 8px 2px 8px;
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+  white-space: pre-wrap;
+}
+
+.msg.assistant p { margin: 0 0 8px; }
+.msg.assistant p:last-child { margin-bottom: 0; }
+.msg.assistant ul,
+.msg.assistant ol { margin: 0 0 8px; padding-left: 20px; }
+.msg.assistant li { margin: 2px 0; }
+.msg.assistant h1,
+.msg.assistant h2,
+.msg.assistant h3 { margin: 12px 0 6px; font-size: 1.05em; }
+
+.msg.assistant code {
+  font-family: var(--vscode-editor-font-family);
+  font-size: 0.92em;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--vscode-textCodeBlock-background);
+}
+.msg.assistant pre {
+  margin: 8px 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: var(--vscode-textCodeBlock-background);
+  border: 1px solid var(--vscode-panel-border);
+}
+.msg.assistant pre code { background: none; padding: 0; }
+
+/* ── status rows ───────────────────────────────────────────────────────── */
+.status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85em;
+  color: var(--vscode-descriptionForeground);
+}
+.status .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--vscode-progressBar-background);
+  animation: pulse 1.1s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100% { opacity: .3 } 50% { opacity: 1 } }
+
+.error {
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 0.9em;
+  color: var(--vscode-inputValidation-errorForeground, var(--vscode-errorForeground));
+  background: var(--vscode-inputValidation-errorBackground);
+  border: 1px solid var(--vscode-inputValidation-errorBorder);
+}
+
+/* ── citations ─────────────────────────────────────────────────────────── */
+.cite {
+  display: inline-block;
+  min-width: 15px;
+  padding: 0 4px;
+  margin: 0 1px;
+  font-size: 0.72em;
+  font-weight: 600;
+  line-height: 15px;
+  text-align: center;
+  vertical-align: 1px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--vscode-textLink-foreground);
+  background: var(--vscode-badge-background);
+  border: none;
+  font-family: inherit;
+}
+.cite:hover {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+}
+
+.sources {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--vscode-panel-border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sources-label {
+  font-size: 0.75em;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--vscode-descriptionForeground);
+  margin-bottom: 2px;
+}
+.source-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 5px;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  color: var(--vscode-foreground);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  font-size: 0.85em;
+  width: 100%;
+}
+.source-item:hover { background: var(--vscode-list-hoverBackground); }
+.source-item .n { color: var(--vscode-textLink-foreground); font-weight: 600; }
+.source-item .t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── grounding badge ───────────────────────────────────────────────────── */
+.verdict {
+  margin-top: 8px;
+  padding: 5px 8px;
+  border-radius: 3px;
+  font-size: 0.83em;
+  line-height: 1.45;
+}
+.verdict.ok {
+  color: var(--vscode-testing-iconPassed, #3fb950);
+  background: color-mix(in srgb, var(--vscode-testing-iconPassed, #3fb950) 12%, transparent);
+}
+.verdict.warn {
+  color: var(--vscode-editorWarning-foreground, #d29922);
+  background: color-mix(in srgb, var(--vscode-editorWarning-foreground, #d29922) 12%, transparent);
+}
+.verdict ul { margin: 4px 0 0; padding-left: 16px; }
+
+/* ── composer ──────────────────────────────────────────────────────────── */
+#composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 8px;
+  border-top: 1px solid var(--vscode-panel-border);
+}
+#input {
+  flex: 1;
+  resize: none;
+  max-height: 140px;
+  padding: 5px 7px;
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+}
+#input:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+#send, #stop {
+  padding: 5px 9px;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+  font-size: 0.9em;
+}
+#send:hover, #stop:hover { background: var(--vscode-button-hoverBackground); }
+#send:disabled { opacity: .4; cursor: default; }
+
+/* ── context chips ─────────────────────────────────────────────────────── */
+/* Shows exactly what was sent with the question. Guessing whether the
+   assistant can see your file is the fastest way to lose trust in it. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+.chips:empty { display: none; }
+.chips.sent { margin: 0 0 4px; justify-content: flex-end; }
+
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 0.78em;
+  background: var(--vscode-badge-background);
+  color: var(--vscode-badge-foreground);
+  border: 1px solid var(--vscode-panel-border);
+}
+.chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--vscode-editor-font-family);
+}
+.chip-detail { opacity: .65; font-size: 0.92em; }
+
+.turn { display: flex; flex-direction: column; align-items: flex-end; }
+.turn .msg.user { align-self: flex-end; }
+
+/* ── code blocks with a copy affordance ────────────────────────────────── */
+.code {
+  margin: 8px 0;
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 8px;
+  font-size: 0.75em;
+  background: var(--vscode-editorGroupHeader-tabsBackground);
+  color: var(--vscode-descriptionForeground);
+}
+.code-head .copy {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: inherit;
+  font-family: inherit;
+  color: var(--vscode-textLink-foreground);
+  padding: 2px 4px;
+}
+.code pre { margin: 0; border: none; border-radius: 0; }
+
+/* ── composer toolbar ──────────────────────────────────────────────────── */
+#composer { flex-direction: column; align-items: stretch; gap: 5px; }
+#composer .row { display: flex; align-items: flex-end; gap: 4px; }
+#composer .toolbar { align-items: center; }
+.spacer { flex: 1; }
+
+#mode {
+  padding: 2px 4px;
+  font-family: inherit;
+  font-size: 0.82em;
+  border-radius: 3px;
+  color: var(--vscode-dropdown-foreground);
+  background: var(--vscode-dropdown-background);
+  border: 1px solid var(--vscode-dropdown-border, transparent);
+}
+
+/* ── starters ──────────────────────────────────────────────────────────── */
+.starters {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin-top: 10px;
+}
+.starters button {
+  padding: 5px 9px;
+  text-align: left;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85em;
+  color: var(--vscode-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-panel-border);
+}
+.starters button:hover { background: var(--vscode-list-hoverBackground); }
+
+/* ── voice ─────────────────────────────────────────────────────────────── */
+#mic {
+  padding: 5px 8px;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 0.9em;
+  color: var(--vscode-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+}
+#mic:hover { background: var(--vscode-list-hoverBackground); }
+#mic:disabled { opacity: .5; cursor: default; }
+#mic.recording {
+  color: var(--vscode-inputValidation-errorForeground, #f85149);
+  border-color: var(--vscode-inputValidation-errorBorder, #f85149);
+  animation: mic-pulse 1.1s ease-in-out infinite;
+}
+@keyframes mic-pulse { 0%,100% { opacity: 1 } 50% { opacity: .5 } }
+
+/* ── apply-edit affordance ─────────────────────────────────────────────── */
+.code-actions { display: flex; gap: 6px; align-items: center; }
+.code.editable { border-color: var(--vscode-textLink-foreground); }
+.code-head .apply {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+  padding: 1px 8px;
+  border-radius: 3px;
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+}
+.code-head .apply:hover { background: var(--vscode-button-hoverBackground); }
+
+/* ── activity trace ────────────────────────────────────────────────────── */
+/* One row per tool call, kept after it finishes. A status line that
+   overwrites itself hides the work; seeing that it read four files and
+   grepped a symbol is what makes the answer checkable. */
+.trace {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 8px;
+  padding-left: 7px;
+  border-left: 2px solid var(--vscode-panel-border);
+}
+.trace:empty { display: none; }
+
+.step {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 3px;
+  border-radius: 3px;
+  font-size: 0.82em;
+  color: var(--vscode-descriptionForeground);
+  line-height: 1.5;
+}
+.step.clickable { cursor: pointer; }
+.step.clickable:hover { background: var(--vscode-list-hoverBackground); }
+.step.running { color: var(--vscode-foreground); }
+.step.running .step-icon { animation: mic-pulse 1.1s ease-in-out infinite; }
+.step.failed .step-detail { color: var(--vscode-editorWarning-foreground, #d29922); }
+
+.step-icon { flex: none; width: 1.1em; text-align: center; font-size: 0.95em; }
+.step-verb { flex: none; }
+.step-arg {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--vscode-foreground);
+}
+.step-arg.mono { font-family: var(--vscode-editor-font-family); font-size: 0.95em; }
+.step-detail {
+  flex: none;
+  opacity: .75;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── inline permission card ────────────────────────────────────────────── */
+/* Asked in the conversation, not a modal: the decision belongs next to the
+   work that prompted it, and the answer stays visible afterwards as a record. */
+.permission {
+  border: 1px solid var(--vscode-editorWarning-foreground, #d29922);
+  border-radius: 5px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--vscode-editorWarning-foreground, #d29922) 8%, transparent);
+}
+.perm-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.perm-icon { color: var(--vscode-editorWarning-foreground, #d29922); }
+.perm-title { font-weight: 600; font-size: 0.9em; }
+.perm-cmd {
+  margin: 0 0 4px;
+  padding: 6px 8px;
+  border-radius: 3px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: var(--vscode-editor-font-family);
+  font-size: 0.88em;
+  background: var(--vscode-textCodeBlock-background);
+}
+.perm-cwd {
+  font-size: 0.78em;
+  opacity: .7;
+  margin-bottom: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.perm-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.perm-actions button {
+  padding: 4px 10px;
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 3px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85em;
+  background: var(--vscode-input-background);
+  color: var(--vscode-foreground);
+}
+.perm-actions .perm-yes {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  border-color: transparent;
+}
+.perm-actions button:hover { filter: brightness(1.15); }
+.perm-result { font-size: 0.85em; opacity: .8; }
+.permission.answered { opacity: .72; }
+.permission.denied { border-color: var(--vscode-panel-border); background: none; }
+
+/* ── + menu and slash commands ─────────────────────────────────────────── */
+.menu {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 6px;
+  max-height: 210px;
+  overflow-y: auto;
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 4px;
+  background: var(--vscode-editorWidget-background, var(--vscode-input-background));
+}
+.menu[hidden] { display: none; }
+.menu button {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 5px 9px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  font-size: 0.86em;
+  color: var(--vscode-foreground);
+}
+.menu button:hover,
+.menu button.active { background: var(--vscode-list-hoverBackground); }
+.menu .mi { flex: none; width: 1.1em; opacity: .85; }
+.menu .hint { margin-left: auto; opacity: .6; font-size: 0.92em; }
+
+#plus {
+  padding: 4px 9px;
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 1.05em;
+  line-height: 1;
+  background: var(--vscode-input-background);
+  color: var(--vscode-foreground);
+}
+#plus:hover { background: var(--vscode-list-hoverBackground); }
+
+.chip-x {
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0 0 0 2px;
+  font-size: 1.05em;
+  line-height: 1;
+  opacity: .55;
+  color: inherit;
+  font-family: inherit;
+}
+.chip-x:hover { opacity: 1; }
+
+.badge {
+  font-size: 0.78em;
+  opacity: .7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 45%;
+}
+
+/* ── usage ─────────────────────────────────────────────────────────────── */
+.usage {
+  margin-top: 6px;
+  font-size: 0.76em;
+  opacity: .6;
+  font-variant-numeric: tabular-nums;
+}
+.usage-report {
+  border: 1px solid var(--vscode-panel-border);
+  border-radius: 5px;
+  padding: 8px 10px;
+  font-size: 0.85em;
+}
+.ur-title {
+  font-weight: 600;
+  margin: 2px 0 5px;
+  font-size: 0.95em;
+}
+.ur-title:not(:first-child) {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--vscode-panel-border);
+}
+.ur-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 1px 0;
+}
+.ur-row span { opacity: .75; }
+.ur-row b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ── attachments ───────────────────────────────────────────────────────── */
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.attachments[hidden] { display: none; }
+
+.attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 0.8em;
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-panel-border);
+}
+.attach.failed {
+  border-color: var(--vscode-inputValidation-errorBorder, #f85149);
+  color: var(--vscode-inputValidation-errorForeground, #f85149);
+}
+.attach-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 3px;
+  object-fit: cover;
+  display: block;
+}
+.attach-name {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attach-meta { opacity: .6; font-size: 0.9em; }
+.attach-x {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+  opacity: .55;
+  font-size: 1.05em;
+  line-height: 1;
+  padding: 0 1px;
+  font-family: inherit;
+}
+.attach-x:hover { opacity: 1; }

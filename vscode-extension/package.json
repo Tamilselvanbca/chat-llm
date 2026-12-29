@@ -1,0 +1,272 @@
+{
+  "name": "tamil-rag",
+  "displayName": "à®¤à®®à®¿à®´à¯ â€” RAG for your codebase",
+  "description": "Ask questions about your workspace, your documents and the live web, answered with citations you can click.",
+  "version": "1.15.0",
+  "publisher": "tamil",
+  "license": "MIT",
+  "engines": { "vscode": "^1.94.0" },
+  "categories": ["Machine Learning", "Other"],
+  "keywords": ["rag", "search", "ai", "chat", "codebase"],
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:tamilCoder.planChange",
+    "onCommand:tamilCoder.fixTask",
+    "onCommand:tamilCoder.runEval"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "secondarySidebar": [
+        {
+          "id": "tamil-secondary",
+          "title": "à®¤à®®à®¿à®´à¯",
+          "icon": "media/icon.svg",
+          "when": "!tamil:noSecondarySidebar"
+        }
+      ],
+      "activitybar": [
+        {
+          "id": "tamil",
+          "title": "à®¤à®®à®¿à®´à¯",
+          "icon": "media/icon.svg",
+          "when": "tamil:noSecondarySidebar"
+        }
+      ]
+    },
+    "views": {
+      "tamil-secondary": [
+        {
+          "type": "webview",
+          "id": "tamil.chatPanel",
+          "name": "à®¤à®®à®¿à®´à¯",
+          "when": "!tamil:noSecondarySidebar"
+        }
+      ],
+      "tamil": [
+        {
+          "type": "webview",
+          "id": "tamil.chatPanelAlt",
+          "name": "à®¤à®®à®¿à®´à¯",
+          "when": "tamil:noSecondarySidebar"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "tamil.indexWorkspace",
+        "title": "à®¤à®®à®¿à®´à¯: Index Workspace",
+        "icon": "$(database)"
+      },
+      { "command": "tamil.askSelection", "title": "à®¤à®®à®¿à®´à¯: Ask About Selection" },
+      { "command": "tamil.explainSelection", "title": "à®¤à®®à®¿à®´à¯: Explain Selection" },
+      { "command": "tamil.reviewFile", "title": "à®¤à®®à®¿à®´à¯: Review This File" },
+      { "command": "tamil.newChat", "title": "à®¤à®®à®¿à®´à¯: New Chat", "icon": "$(add)" },
+      { "command": "tamil.focus", "title": "à®¤à®®à®¿à®´à¯: Open Chat" },
+      { "command": "tamil.openApp", "title": "à®¤à®®à®¿à®´à¯: Open Full App in Browser" },
+      { "command": "tamil.start", "title": "à®¤à®®à®¿à®´à¯: Start Services" },
+      { "command": "tamil.stop", "title": "à®¤à®®à®¿à®´à¯: Stop Services" },
+      { "command": "tamil.status", "title": "à®¤à®®à®¿à®´à¯: Show Status" },
+      { "command": "tamilCoder.planChange", "title": "Tamil Coder: Plan Change" },
+      { "command": "tamilCoder.fixTask", "title": "Tamil Coder: Generate Patch (Patch-Only)" },
+      { "command": "tamilCoder.runEval", "title": "Tamil Coder: Run Eval Suite" }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "tamil.newChat",
+          "when": "view == tamil.chatPanel || view == tamil.chatPanelAlt",
+          "group": "navigation@1"
+        },
+        {
+          "command": "tamil.indexWorkspace",
+          "when": "view == tamil.chatPanel || view == tamil.chatPanelAlt",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "tamil.askSelection",
+          "when": "editorHasSelection",
+          "group": "tamil@1"
+        },
+        {
+          "command": "tamil.explainSelection",
+          "when": "editorHasSelection",
+          "group": "tamil@2"
+        },
+        {
+          "command": "tamil.reviewFile",
+          "when": "editorTextFocus",
+          "group": "tamil@3"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "tamil.askSelection",
+        "key": "ctrl+alt+a",
+        "mac": "cmd+alt+a",
+        "when": "editorHasSelection"
+      }
+    ],
+    "configuration": {
+      "title": "à®¤à®®à®¿à®´à¯",
+      "properties": {
+        "tamil.url": {
+          "type": "string",
+          "default": "http://localhost:3002",
+          "description": "Base URL of your local Tamil instance."
+        },
+        "tamil.mode": {
+          "type": "string",
+          "enum": ["auto", "knowledge", "web", "off"],
+          "default": "auto",
+          "enumDescriptions": [
+            "Let the model choose between your indexed sources and the web",
+            "Search only your indexed sources",
+            "Search only the live web",
+            "No retrieval — model knowledge only"
+          ],
+          "description": "Default retrieval mode."
+        },
+        "tamil.scope": {
+          "type": "string",
+          "enum": ["workspace", "everything"],
+          "default": "workspace",
+          "enumDescriptions": [
+            "Only this workspace (recommended) - other indexed projects are never consulted",
+            "This workspace plus every other indexed source, including unrelated projects"
+          ],
+          "description": "Which indexed sources the chat may search. Keep this on 'workspace' unless you deliberately want answers drawn from other projects."
+        },
+        "tamil.allowCommands": {
+          "type": "boolean",
+          "default": true,
+          "description": "Let the assistant run shell commands in this workspace. How much it may do without asking is controlled by tamil.commandApproval."
+        },
+        "tamil.commandApproval": {
+          "type": "string",
+          "enum": ["always", "session", "never"],
+          "default": "session",
+          "enumDescriptions": [
+            "Ask before every command (safest)",
+            "Ask once, then run freely until this window is closed (default)",
+            "Never ask â€” run any command immediately"
+          ],
+          "markdownDescription": "When to ask before running a command. The default, `session`, asks once; choose **Allow all this session** to let follow-up commands run until the VS Code window closes. The destructive-command block remains active.\n\n`always` asks before every command. `never` gives the assistant unattended shell access to this machine with your privileges. Use it only in a workspace you would hand someone else the keyboard for."
+        },
+        "tamil.blockDestructive": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Refuse commands matching destructive patterns (`rm -rf`, `format`, `shutdown`, `curl | sh`, `git push --force`, â€¦) regardless of approval mode.\n\nThis guards against a mistaken suggestion, not against you â€” turning it off means a single wrong command can destroy work. Leave it on unless you have a specific reason."
+        },
+        "tamil.shell": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Shell to run commands in, e.g. `powershell.exe`, `pwsh.exe`, `cmd.exe`, `/bin/bash`. Empty uses PowerShell on Windows and your login shell elsewhere."
+        },
+        "tamil.commandTimeout": {
+          "type": "number",
+          "default": 300,
+          "description": "Seconds to wait for a command before leaving it running in the terminal. Install and build commands are given double this automatically."
+        },
+        "tamil.attachActiveFile": {
+          "type": "boolean",
+          "default": true,
+          "description": "Send the file you're looking at (and your selection) with each question, so Tamil can reason about the code on screen rather than only the index."
+        },
+        "tamil.attachDiagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Send the errors and warnings the editor is reporting for the active file."
+        },
+        "tamil.attachOpenTabs": {
+          "type": "boolean",
+          "default": true,
+          "description": "Send the names of your other open tabs as a hint about what you're working on."
+        },
+        "tamil.indexOnStartup": {
+          "type": "boolean",
+          "default": false,
+          "description": "Index the workspace automatically when it opens (only re-embeds changed files). Project files can still be read and searched directly without indexing."
+        },
+        "tamil.maxFiles": {
+          "type": "number",
+          "default": 3000,
+          "description": "Maximum number of files to index from a workspace."
+        },
+        "tamil.exclude": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Extra glob patterns to exclude when indexing (on top of .gitignore)."
+        },
+        "tamilCoder.model": {
+          "type": "string",
+          "default": "azure/Dreams-AI",
+          "description": "Provider/model id for Tamil Coder planning/patch generation. Prefix with 'azure/' to use Azure OpenAI deployments, 'anthropic/' for Anthropic Messages API."
+        },
+        "tamilCoder.apiKey": {
+          "type": "string",
+          "markdownDescription": "API key for the selected provider. Prefer setting the environment variable `TAMIL_CODER_API_KEY` instead of storing it in settings.",
+          "default": ""
+        },
+        "tamilCoder.azureEndpoint": {
+          "type": "string",
+          "default": "",
+          "description": "Azure OpenAI endpoint, e.g. https://YOUR-RESOURCE.cognitiveservices.azure.com"
+        },
+        "tamilCoder.azureApiVersion": {
+          "type": "string",
+          "default": "2025-04-01-preview",
+          "description": "Azure OpenAI API version to use for chat completions"
+        },
+        "tamilCoder.maxContextFiles": {
+          "type": "number",
+          "default": 12,
+          "description": "Max files to include in the prompt context for patch planning."
+        },
+        "tamilCoder.allowNewDeps": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow the model to add new dependencies (package.json)."
+        },
+        "tamilCoder.testCommand": {
+          "type": "string",
+          "default": "npm test --silent",
+          "description": "Command to run tests after applying a patch."
+        },
+        "tamilCoder.typecheckCommand": {
+          "type": "string",
+          "default": "npm run -s typecheck",
+          "description": "Command to run typechecking after applying a patch."
+        },
+        "tamilCoder.lintCommand": {
+          "type": "string",
+          "default": "npm run -s lint:fix",
+          "description": "Command to run the linter (if desired)."
+        },
+        "tamilCoder.diffFormat": {
+          "type": "string",
+          "default": "unified",
+          "enum": ["unified"],
+          "description": "Patch format to emit; currently only 'unified' is supported."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --target=node18",
+    "watch": "npm run build -- --watch --sourcemap",
+    "package": "npm run build && npx --yes @vscode/vsce package --no-dependencies --allow-missing-repository"
+  },
+  "devDependencies": {
+    "@tamil/sdk": "file:../sdk/typescript",
+    "@types/node": "22.10.5",
+    "@types/vscode": "1.94.0",
+    "esbuild": "0.24.2",
+    "typescript": "5.7.2"
+  }
+}

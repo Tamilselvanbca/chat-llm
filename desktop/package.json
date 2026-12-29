@@ -1,0 +1,37 @@
+{
+  "name": "tamil-desktop",
+  "version": "1.0.0",
+  "description": "Tamil — local RAG search, as a desktop app",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "node launch.js",
+    "start:direct": "electron .",
+    "dist": "electron-builder --win --x64",
+    "dist:portable": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "33.3.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.tamil.desktop",
+    "productName": "தமிழ்",
+    "files": ["main.js", "preload.js", "splash.html", "icon.png"],
+    "directories": { "output": "release" },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "தமிழ்"
+    },
+    "mac": { "target": "dmg", "category": "public.app-category.productivity" },
+    "linux": { "target": "AppImage", "category": "Utility" }
+  }
+}

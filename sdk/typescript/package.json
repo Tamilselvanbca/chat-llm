@@ -1,0 +1,21 @@
+{
+  "name": "@tamil/sdk",
+  "version": "1.0.0",
+  "description": "Client for a local Tamil RAG instance",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./files": { "types": "./dist/files.d.ts", "default": "./dist/files.js" }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "watch": "tsc -p tsconfig.json --watch"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.5",
+    "typescript": "5.7.2"
+  }
+}
